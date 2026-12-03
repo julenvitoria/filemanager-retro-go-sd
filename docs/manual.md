@@ -1,0 +1,273 @@
+# Manual
+
+*[Leer en español](manual.es.md) · [Back to the README](../README.md)*
+
+## 1. The file list
+
+The main screen shows the current folder: the path at the top, the contents in the middle
+(folders in yellow with a trailing `/`, files with their size), and at the bottom the cursor
+position, how many items are selected (`*3`) and what is in the clipboard (`[2 to copy]`).
+
+| Button | Action |
+|---|---|
+| Up / down | Move through the list |
+| Left / right | Previous / next page |
+| A | Enter the folder, or open the file (see below which viewer it uses) |
+| B | Go up to the parent folder |
+| TIME | Select / deselect the item (and move to the next one) |
+| GAME | Actions menu |
+| PAUSE/SET | Retro-Go menu (brightness, volume, exit, power off) |
+| PAUSE/SET + D-pad | Brightness / volume shortcuts, with their on-screen indicator |
+
+Pressing **A** on a file opens:
+- `.jpg`, `.png`, `.gif`, `.bmp` → image viewer; also the `.img` cover thumbnails of Retro-Go
+  (`/covers/...`), recognised by their content (other `.img` files, such as disk images, open in hex);
+- `.avi` → video player (`.mp4`, `.mkv`, `.mov`… show how to convert them);
+- `.mp3`, `.mp2`, `.flac`, `.ogg`, `.oga`, `.wav`, `.aiff` → audio player (`.opus`, `.m4a`… show how to convert them);
+- `.txt`, `.cfg`, `.ini`, `.log`, `.json`, `.xml`, `.csv`, `.md`, `.c`, `.h`… → text viewer;
+- anything else → hex viewer.
+
+## 2. The actions menu (GAME)
+
+The options depend on where the cursor is and whether something is selected or in the clipboard:
+
+| Option | What it does |
+|---|---|
+| Open | Same as pressing A |
+| View as text | Opens the file in the text viewer, whatever its extension |
+| Edit text | Opens the text editor (section 5) |
+| View / edit in hex | Opens the hex viewer (section 6) |
+| Copy / Cut (move) | Puts the item under the cursor, or all selected items, in the clipboard |
+| Paste here (n) | Copies or moves the clipboard contents here |
+| Rename | Changes the name with the name keyboard (section 4) |
+| Delete | Deletes the item or the selected ones, folders with everything inside. Asks first, with "No" as the default |
+| New folder | Creates a folder in the current folder |
+| New text file | Creates an empty file and opens it in the editor |
+| Information | Size and date; for folders, how many files and subfolders it has and their total size |
+| Select all / Deselect all | Selects or deselects everything in the folder |
+| Clear clipboard | Forgets what was copied or cut |
+| Extract | For a `.zip`: section 11. Also with A |
+| Tools... → Check (CRC32/MD5/SHA-1) | The file's checksums, on a screen of their own (B to go back) |
+| Tools... → Clean Mac files | Deletes the macOS leftovers of this folder, or of it and its subfolders: section 12 |
+| Tools... → SD card | Total capacity, used and free space (needs a recent firmware, see "Firmware"), and from there **What takes most space** and **Clean Mac files (whole card)** |
+| Exit | Back to the Retro-Go menu |
+
+## 3. Copy, move and paste
+
+1. Select what you want with **TIME** (or just put the cursor on it if it is a single item).
+2. **GAME → Copy** or **Cut (move)**.
+3. Go to the destination folder and **GAME → Paste here**.
+
+- A progress bar is shown, and **B cancels**. A file is never left half-copied.
+- If something with the same name already exists, it asks: **overwrite**, **skip** or **cancel**.
+- Pasting a copy into the same folder creates `name (2).ext`.
+- It will not copy a folder into itself.
+- Moving is instant with the newer firmware. With the older one it copies and then deletes the
+  original.
+
+## 4. The name keyboard (rename, new folder, new file)
+
+A full-screen keyboard with the name at the top:
+
+| Button | Action |
+|---|---|
+| D-pad | Move between keys |
+| A | Type the key (hold it to repeat) |
+| B | Delete the character before the cursor (hold it to repeat) |
+| TIME | Switch between letters and symbols |
+| GAME | Accept |
+| PAUSE | Cancel |
+
+The bottom row also has **Space**, **<** and **>** (move the cursor through the name: letters
+are typed and deleted at the cursor), **Del**, **Shift**, **OK** and **Cancel**. **Shift**: one press
+(green) capitalises only the next letter; two presses (red) lock it; three release it. Names with
+characters the card does not allow (`\ / : * ? " < > |`) are rejected.
+
+## 5. The text editor
+
+Open it with **GAME → Edit text**, with **A** inside the text viewer, or by creating a new file.
+The text is at the top; the title shows the file name and the cursor's line:column (with `*` if
+there are unsaved changes). A full keyboard is docked at the bottom.
+
+The editor has two modes, switched with **TIME**:
+
+| Button | Keyboard shown | Keyboard hidden (cursor mode) |
+|---|---|---|
+| D-pad | Choose a key | Move the cursor through the text |
+| A | Press the chosen key | Show the keyboard again |
+| B | Delete the previous character | Delete the previous character |
+| TIME | Hide the keyboard (more lines visible) | Show the keyboard |
+| GAME | Editor menu | Editor menu |
+
+Like a PC keyboard, holding **A** on a key (letters, arrows, Bksp, Del, Enter, Space…) or holding
+**B** types it once, waits a moment and then repeats it until you let go. Shift is the exception.
+
+**Special keys:** Bksp (backspace), Del (deletes the character under the cursor), Enter (new
+line), Tab, Space, arrows `< > ^ v`, Home/End (start/end of line) and PgUp/PgDn.
+**Shift**: one press (green) capitalises only the next key; two presses (red, it shows `SHIFT`)
+lock it; three release it.
+
+**Editor menu (GAME):** Save, Save and exit, or Exit without saving (asks for confirmation). With
+no changes it only offers Exit.
+
+Details:
+- Lines are not wrapped: when they are wider than the screen, the view scrolls sideways.
+- Windows line endings (CRLF) and accented characters in the file are kept. On screen accents are
+  shown without the accent because the small font does not have them, but they are saved intact.
+- Saving first writes a temporary copy and then replaces the original, so a failure never leaves
+  a half-written file. With the older firmware (no fast rename) it writes over the file directly.
+- Maximum size for editing: 160 KB.
+
+## 6. The hex viewer and editor
+
+Each line shows the offset (in grey), 8 bytes in hex and the same 8 bytes as text on the right.
+
+**Viewing:** D-pad up/down to scroll, left/right to change page, **A** to edit and **B** to leave.
+
+**Editing:** an orange cursor appears, with the digit about to be typed in red. A hex keypad is
+docked at the bottom:
+
+```
+ 0 1 2 3 4 5 6 7  -1 +1
+ 8 9 A B C D E F  Bksp
+ < > ^ v  PgUp PgDn  Text
+```
+
+| Button | Keyboard shown | Keyboard hidden (cursor mode) |
+|---|---|---|
+| D-pad | Choose a key | Move the cursor (left/right one digit at a time) |
+| A | Press the chosen key | Show the keyboard again |
+| B | Step back one digit and restore its original value | Same |
+| TIME | Hide the keyboard | Show the keyboard |
+| GAME | Menu: Save, Save and exit, Exit without saving | Same |
+
+- **0-9 and A-F** write the digit at the cursor and move on to the next one, like a PC hex
+  editor. To write `FF 00 12`, just press F, F, 0, 0, 1, 2.
+- **-1 / +1** decrease or increase the byte under the cursor (to nudge a value).
+- **Text** moves the cursor to the text column on the right and shows the full keyboard: every
+  key you press is written as one byte. There, the **Hex** key goes back to the hex column. Del
+  restores the byte under the cursor to its original value.
+
+Safety:
+- Changed bytes are shown in blue and the title has a `*` until they are saved.
+- The file is not touched until you choose Save, and only the changed bytes are overwritten:
+  nothing is ever inserted or removed, so the file always keeps its size.
+- Up to 2048 changed bytes before saving.
+
+## 7. The image viewer
+
+Shows **JPEG**, **PNG**, **GIF** and **BMP** pictures of any size, fitted to the screen (small ones
+are enlarged by a whole factor so they stay sharp).
+
+| Button | Action |
+|---|---|
+| Left / right | Previous / next picture in the folder |
+| A, B, GAME, TIME | Back to the list |
+
+- JPEG: baseline (the usual kind, from cameras and phones). Pictures wider than 2560 px are
+  decoded at 1/8 size, which is fast and still more than the screen needs. **Progressive JPEGs are
+  not supported** (a message says so).
+- PNG: every colour type and bit depth, transparency (shown over black) and interlaced files.
+- GIF: animations play with their own timing.
+- BMP: 8, 16, 24 and 32 bits, such as the screenshots the firmware takes with PAUSE + GAME.
+- Retro-Go covers (`.img`, JPEG inside), so the thumbnails in `/covers` can be checked.
+- Big files show "Loading..." for a moment.
+
+## 8. The video player
+
+Plays **AVI files with Motion-JPEG video (at most 320x240) and PCM or MP3 sound**. Every frame is decoded
+by the console's hardware JPEG decoder, and the picture follows the sound. The file name shows at
+the top for the first 3 seconds.
+
+| Button | Action |
+|---|---|
+| A | Pause / resume (shows time and a progress bar) |
+| Left / right | Back / forward 10 seconds |
+| Down / up | Back / forward 1 minute |
+| B | Stop |
+| PAUSE/SET | Retro-Go menu (volume, brightness…); the video is silenced meanwhile |
+| PAUSE/SET + D-pad | Volume / brightness, with the indicator over the video |
+
+Videos from phones or the internet (MP4, MKV, MOV, WebM… with H.264, H.265, VP9…) can't be
+decoded by the console: opening one shows a message. Convert them on a PC with
+[ffmpeg](https://ffmpeg.org/) (Windows, macOS and Linux):
+
+```
+ffmpeg -i input.mp4 -vf "scale=320:240:force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2,fps=15" -c:v mjpeg -q:v 5 -pix_fmt yuvj420p -c:a pcm_s16le -ar 22050 -ac 1 output.avi
+```
+
+The `-pix_fmt yuvj420p` part matters: the console's JPEG decoder only handles colour 4:2:0 frames
+(4:2:2, 4:4:4 or greyscale MJPEG get a message). This makes a 320x240 (or smaller, keeping the
+shape) video at 15 frames per second with mono
+22 kHz sound. `-q:v` sets the quality (2 = best and biggest, 10 = smallest); `fps=15` can be
+raised if the card reads fast enough. A 4-minute clip takes about 30-40 MB. Audio in other PCM
+rates is converted while playing. MP3 sound works too and makes the files smaller: use
+`-c:a libmp3lame -b:a 96k -ar 22050 -ac 1` instead of the `pcm_s16le` part. Other compressed sound
+(AAC…) plays without sound.
+
+## 9. The audio player
+
+Plays **MP3** (MPEG-1/2/2.5 layer 3, CBR or VBR; also layer 1 and 2, `.mp2`), **FLAC** (up to 24
+bits, any compression level), **OGG Vorbis** (any quality, mono or stereo), **WAV** (PCM 8, 16, 24 and 32 bits, 32-bit float, A-law, µ-law, IMA and Microsoft ADPCM) and
+**AIFF/AIFC**, mono or stereo, at any sample rate. The
+console has one speaker, so stereo is mixed to mono.
+
+The screen shows the waveform being played, the time and length with a progress bar, and the
+format. For the first 3 seconds (and while paused) a bar at the top shows the song's title and
+artist from its tags (ID3, FLAC or OGG), or the file name.
+
+| Button | Action |
+|---|---|
+| A | Pause / resume |
+| Left / right | Back / forward 10 seconds |
+| Down / up | Back / forward 1 minute |
+| TIME | Next audio file of the folder |
+| GAME | Previous audio file |
+| B | Stop (back to the list) |
+| PAUSE/SET | Retro-Go menu; the sound pauses meanwhile |
+| PAUSE/SET + D-pad | Volume / brightness, with the indicator |
+
+When a file ends (or you skip past its end) the next audio file of the folder plays, so a folder
+works as an album. Other formats (Opus, M4A/AAC, WMA…, and OGG with more than 2 channels) show a message, as do files that hold no audio (such as a failed download that only kept the
+tags and cover) and other formats renamed to `.mp3`; convert them with [ffmpeg](https://ffmpeg.org/):
+
+```
+ffmpeg -i input.m4a -c:a libmp3lame -q:a 2 output.mp3
+```
+
+## 10. Tips
+- To edit an emulator's configuration or a `.cfg`, open it with **GAME → Edit text**.
+- Before touching a save file, make a copy (Copy → Paste here in the same folder creates
+  `name (2).ext`) and hex-edit the original.
+- If a text file does not open in the text viewer because of its extension, use
+  **GAME → View as text**.
+
+## 11. Extracting archives
+
+A on a `.zip` asks where to: **In folder "name"** (a new folder named after the archive) or
+**Here**. A bar shows the progress; B cancels (the file being written is not left half done). When a
+file already exists it asks: Overwrite, Overwrite all, Skip, or Cancel. At the end it says how many
+files came out, and which were skipped, not supported or damaged (each file's CRC is checked).
+
+It takes its time: the card is written at a few MB per second, and every file costs extra (the
+folder it goes into is updated each time), so a zip of hundreds of MB, or with thousands of small
+files, can take several minutes. On a PC it is much faster.
+
+Stored and deflated files (what every zip tool makes), zip64 too. Not: encrypted zips, other
+methods (bzip2, LZMA inside a zip...), zips split in parts. There is no 7z: 7-Zip packs with a
+dictionary of many MB and the console has about 130 KB to unpack with, so it was far too slow.
+
+## 12. Cleaning Mac files
+
+macOS (and iPhone/iPad, through the Files app) write a `._name` companion for every file they copy
+to a FAT card and a `.DS_Store` in every folder they open; unzipping on a Mac leaves `__MACOSX`
+folders; and at the top of the card go its own folders: `.Spotlight-V100`, `.fseventsd`,
+`.TemporaryItems`, and `.Trashes`, the trash: **what was deleted from the card in the Finder is still
+there, taking up space**, until the trash is emptied with the card in the Mac. Linux desktops do the
+same with `.Trash-1000`. None of it is any use on the console.
+
+**GAME → Tools → Clean Mac files** offers **This folder** or **And its subfolders**; **GAME → Tools → SD card →
+Clean Mac files (whole card)** does the whole card. It counts first and asks before deleting,
+with the `._`/`.DS_Store` files and the folders (trash, `__MACOSX`...) on lines of their own, so a
+big trash shows. The trash and the other top-of-card folders are only looked at in the card's top
+folder.
