@@ -32,10 +32,12 @@ src/tools.c \
 src/hash.c \
 src/extract.c \
 src/unzip.c \
-src/tinfl_tools.c
+src/tinfl_tools.c \
+src/sd_onecmd.c
 
 CORE_C_INCLUDES := -Isrc
-CORE_C_DEFS := -DPROJECT_KIND_HOMEBREW=1 -DMINIZ_NO_MALLOC -DMINIZ_NO_STDIO -DMINIZ_NO_TIME
+CORE_C_DEFS := -DPROJECT_KIND_HOMEBREW=1 -DMINIZ_NO_MALLOC -DMINIZ_NO_STDIO -DMINIZ_NO_TIME $(FM_DEFS)
+# FM_DEFS: extra defines, e.g. make FM_DEFS="-DFM_SELFTEST -DSD_ONECMD=0" (tools/test/gwemu_sd_onecmd.py)
 
 GNW_CORE_SDK ?= sdk
 

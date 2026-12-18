@@ -19,6 +19,7 @@
 #include <string.h>
 #include <strings.h>
 #include "fm.h"
+#include "sd_onecmd.h"
 #include "third_party/minimp3/minimp3.h"      /* MP3 sound (the decoder itself is built in audio.c) */
 
 extern void wdog_refresh(void);
@@ -85,7 +86,7 @@ static int      g_nckpt;
 
 static bool rd(avi_t *a, uint32_t off, void *buf, size_t n)
 {
-    return fseek(a->f, (long)off, SEEK_SET) == 0 && fread(buf, 1, n, a->f) == n;
+    return fseek(a->f, (long)off, SEEK_SET) == 0 && sd_fread(buf, n, a->f) == n;
 }
 
 typedef enum { V_OK, V_NOT_AVI, V_CODEC, V_TOO_BIG, V_ERROR } vres_t;

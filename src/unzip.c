@@ -10,6 +10,7 @@
 #include "extract.h"
 #include "hash.h"
 #include "tinfl_tools.h"
+#include "sd_onecmd.h"
 
 #define IN_SIZE (16 * 1024)
 
@@ -139,10 +140,10 @@ static void extract_entry(ex_job_t *j, FILE *data, zent_t *e)
     if (e->method == 0) {
         while (ok && left) {
             size_t want = left < IN_SIZE ? (size_t)left : IN_SIZE;
-            if (fread(in, 1, want, data) != want) { ok = false; break; }
+            if (sd_fread(in, want, data) != want) { ok = false; break; }
             left -= want;
             crc32_update(&crc, in, want);
-            if (fwrite(in, 1, want, out) != want) { ok = false; break; }
+            if (sd_fwrite(in, want, out) != want) { ok = false; break; }
             written += want;
             if (!ex_progress(j, want)) { ok = false; break; }
         }
@@ -153,7 +154,7 @@ static void extract_entry(ex_job_t *j, FILE *data, zent_t *e)
         for (;;) {
             if (!avail && left) {
                 size_t want = left < IN_SIZE ? (size_t)left : IN_SIZE;
-                if (fread(in, 1, want, data) != want) { ok = false; break; }
+                if (sd_fread(in, want, data) != want) { ok = false; break; }
                 left -= want;
                 p = in;
                 avail = want;
@@ -165,7 +166,7 @@ static void extract_entry(ex_job_t *j, FILE *data, zent_t *e)
             avail -= in_n;
             if (out_n) {
                 crc32_update(&crc, dict + dict_ofs, out_n);
-                if (fwrite(dict + dict_ofs, 1, out_n, out) != out_n) { ok = false; break; }
+                if (sd_fwrite(dict + dict_ofs, out_n, out) != out_n) { ok = false; break; }
                 written += out_n;
                 if (!ex_progress(j, out_n)) { ok = false; break; }
             }

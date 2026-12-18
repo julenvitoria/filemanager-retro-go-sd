@@ -12,6 +12,7 @@
 #include "hash.h"
 #include "extract.h"
 #include "rg_storage.h"
+#include "sd_onecmd.h"
 
 extern void wdog_refresh(void);
 
@@ -37,7 +38,7 @@ void tool_hash(const char *path)
     op_begin(tr(T_HASHING), size, 0);
     bool ok = true;
     for (;;) {
-        size_t n = fread(fm_scratch, 1, 32 * 1024, f);
+        size_t n = sd_fread(fm_scratch, 32 * 1024, f);
         if (!n) break;
         crc32_update(&crc, fm_scratch, n);
         md5_update(&md5, fm_scratch, n);
@@ -151,3 +152,37 @@ void tool_extract(const char *archive, const char *dest)
     const char *buttons[] = { tr(T_OK) };
     ui_dialog(r.status == EX_OK && !r.bad && !r.unsupported ? tr(T_DONE) : path_base(archive), lines, nl, buttons, 1);
 }
+
+#ifdef FM_SELFTEST
+/* The gwemu check of sd_onecmd (tools/test/gwemu_sd_onecmd.py), in a build made with
+ * FM_SELFTEST only: the probe writes fm_test_req and main.c's input_wait() runs it here,
+ * through the same functions the menus use. The results are in main.c (resident). */
+extern volatile uint32_t fm_test_rc, fm_test_crc, fm_test_bytes;
+void tool_selftest(uint32_t req)
+{
+    if (req == 1) {                         /* copy (op_copy -> copy_file) */
+        FILE *f = fopen("/fmtest/big.bin", "rb");
+        uint64_t size = 0;
+        if (f) { fseek(f, 0, SEEK_END); size = (uint64_t)ftell(f); fclose(f); }
+        op_begin("selftest: copy", size, 1);
+        fm_test_rc = (uint32_t)op_copy("/fmtest/big.bin", "/fmtest/copy.bin");
+    } else if (req == 2) {                  /* CRC32 of the copy, as tool_hash reads it */
+        FILE *f = fopen("/fmtest/copy.bin", "rb");
+        uint32_t crc;
+        uint64_t done = 0;
+        crc32_init(&crc);
+        op_begin("selftest: hash", 0, 0);
+        for (size_t n; f && (n = sd_fread(fm_scratch, 32 * 1024, f)) > 0; done += n)
+            crc32_update(&crc, fm_scratch, n);
+        if (f) fclose(f);
+        fm_test_crc = crc32_final(&crc);
+        fm_test_bytes = (uint32_t)done;
+        fm_test_rc = f ? 0 : 1;
+    } else if (req == 3) {                  /* .zip into /fmtest/unz */
+        static ex_result_t r;
+        op_begin("selftest: unzip", 0, 0);
+        unzip_extract("/fmtest/t.zip", "/fmtest/unz", &r);
+        fm_test_rc = (uint32_t)r.status | (r.bad << 8) | (r.files << 16);
+    }
+}
+#endif

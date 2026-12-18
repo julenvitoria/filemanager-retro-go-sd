@@ -17,6 +17,7 @@
 #include "retro-go/gw_firmware_abi.h"
 
 #include "fm.h"
+#include "sd_onecmd.h"
 
 extern void wdog_refresh(void);
 extern uint32_t HAL_GetTick(void);
@@ -155,8 +156,25 @@ static struct {
     uint32_t total_items, done_items;
     int last_pct;
     uint32_t last_draw;
+    uint32_t t0;            /* HAL_GetTick() at op_begin, for the MB/s */
     bool cancelled;
 } op;
+
+/* The bar's title with the speed so far: "Copying  3.4 MB/s". Bytes over
+   the time since op_begin (dialogs in between count too: it is what the user
+   waited). Shown once there is half a second and a megabyte to go by. */
+static const char *op_header(void)
+{
+    static char buf[64];
+    uint32_t ms = HAL_GetTick() - op.t0;
+    if (!op.total_bytes || ms < 500 || op.done_bytes < (1u << 20))
+        return op.title;
+    uint32_t kbps = (uint32_t)(op.done_bytes / ms);          /* bytes/ms = KB/s */
+    uint32_t mb10 = (kbps * 10u + 512u) / 1024u;             /* tenths of MB/s */
+    snprintf(buf, sizeof buf, "%s  %lu.%lu MB/s", op.title,
+             (unsigned long)(mb10 / 10u), (unsigned long)(mb10 % 10u));
+    return buf;
+}
 
 void op_begin(const char *title, uint64_t total_bytes, uint32_t total_items)
 {
@@ -165,6 +183,7 @@ void op_begin(const char *title, uint64_t total_bytes, uint32_t total_items)
     op.total_bytes = total_bytes;
     op.total_items = total_items;
     op.last_pct = -1;
+    op.t0 = HAL_GetTick();
     /* Both LCD buffers get the current screen, so the bar does not flicker over two backgrounds */
     lcd_sleep_while_swap_pending();
     lcd_clone();
@@ -204,7 +223,7 @@ static bool op_tick(void)
     if (pct > 100) pct = 100;
     uint32_t now = HAL_GetTick();
     if ((pct != op.last_pct || now - op.last_draw > 500) && !lcd_is_swap_pending()) {
-        if (!odroid_overlay_draw_progress_bar_cancellable(op.title, (uint8_t)(pct ? pct : 1)))
+        if (!odroid_overlay_draw_progress_bar_cancellable(op_header(), (uint8_t)(pct ? pct : 1)))
             op.cancelled = true;
         lcd_swap();
         op.last_pct = pct;
@@ -287,10 +306,10 @@ static op_result_t copy_file(const char *src, const char *dst)
     op_result_t r = OP_OK;
     const size_t chunk = 32 * 1024;   /* small enough to keep the bar and B responsive */
     for (;;) {
-        size_t n = fread(fm_scratch, 1, chunk, in);
+        size_t n = sd_fread(fm_scratch, chunk, in);
         if (n == 0)
             break;
-        if (fwrite(fm_scratch, 1, n, out) != n) { r = OP_ERROR; break; }
+        if (sd_fwrite(fm_scratch, n, out) != n) { r = OP_ERROR; break; }
         op.done_bytes += n;
         if (!op_tick()) { r = OP_CANCELLED; break; }
     }

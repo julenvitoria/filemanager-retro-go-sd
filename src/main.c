@@ -452,9 +452,26 @@ static uint32_t input_step(void)
 }
 
 /* Next key press. Returns 0 if the screen must be redrawn (after a firmware menu). */
+#ifdef FM_SELFTEST
+/* tools/test/gwemu_sd_onecmd.py: 1 copy, 2 CRC32, 3 unzip (tool_selftest in tools.c). */
+volatile uint32_t fm_test_req, fm_test_done, fm_test_rc, fm_test_crc, fm_test_bytes;
+void tool_selftest(uint32_t req);
+static void fm_selftest_poll(void)
+{
+    uint32_t r = fm_test_req;
+    if (!r) return;
+    fm_test_req = 0;
+    if (fm_ovl_use(OVL_TOOLS)) tool_selftest(r);
+    fm_test_done++;
+}
+#endif
+
 uint32_t input_wait(void)
 {
     for (;;) {
+#ifdef FM_SELFTEST
+        fm_selftest_poll();
+#endif
         uint32_t k = input_step();
         if (k & K_REDRAW) return 0;
         if (k) return k;
