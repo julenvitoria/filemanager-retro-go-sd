@@ -29,6 +29,8 @@ más grande, el de vídeo y audio con OGG). Ver `ld/filemanager.ld`, `src/ovl.c`
 - `src/main.c`: lista, menús, portapapeles, acciones, entrada.
 - `src/ovl.c`: carga los overlays; `src/filetypes.c`: qué visor abre cada archivo.
 - `src/fsops.c`: rutas y operaciones recursivas (copiar, mover, borrar, contar) con progreso.
+- `src/sd_onecmd.c`: un bloque leído o escrito con un comando de tarjeta en vez de uno por KB
+  (copiar x3, sumar x1,8 en la consola); ver [sd-one-command.es.md](sd-one-command.es.md).
 - `src/osk.c`: teclado de nombres (pantalla completa).
 - `src/kbd.c`: teclado acoplado abajo (texto, hexadecimal y columna de texto del editor hex).
 - `src/editor.c`: editor de texto.

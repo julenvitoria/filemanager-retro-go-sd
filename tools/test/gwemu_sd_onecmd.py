@@ -74,6 +74,9 @@ def main():
     ap.add_argument("--fw", required=True, help="firmware build dir (qemu_bank1.bin, "
                     "qemu_bank2.bin, extflash.bin); sd_content is beside it")
     ap.add_argument("--build", default="build/st1", help="BUILD_DIR of a FM_SELFTEST build")
+    ap.add_argument("--shots", action="store_true",
+                    help="screenshots during the copy (its progress bar and MB/s) "
+                         "into build/gwemu-shots/")
     ap.add_argument("--size", type=int, default=2 * 1048576 + 777, help="big.bin's size")
     ap.add_argument("--keep", action="store_true")
     args = ap.parse_args()
@@ -127,6 +130,9 @@ def main():
     tl = os.path.join(work, "boot.tl")
     with open(tl, "w") as fh:
         fh.write("4.0  press a\n5.0  press a\n")
+        if args.shots:              # (the copy runs from ~12 s; 60 s cap)
+            for k, at in enumerate((20, 30, 40, 50, 58)):
+                fh.write(f"{at}.0 screenshot copy{k}.png\n")
     out = os.path.join(work, "out.img")
     t = GwemuTarget(Image(bank1=os.path.join(fw, "qemu_bank1.bin"),
                           bank2=os.path.join(fw, "qemu_bank2.bin"),
@@ -153,6 +159,8 @@ def main():
         mount = b.read_uint32(syms["sd_onecmd_mount"]) & 0xFF
         rd, wr = stats(b, syms, "sd_rd_stats"), stats(b, syms, "sd_wr_stats")
     finally:
+        if args.shots:
+            t.collect_artifacts(os.path.join(os.getcwd(), "build", "gwemu-shots"))
         t.stop()
 
     print(f"sd_onecmd = {onoff}, mount {mount} (1 SPI1, 2 other, 0 no whole write tried)")

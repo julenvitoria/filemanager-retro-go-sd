@@ -27,6 +27,8 @@ new features (the window is 74 KiB, the size of the largest overlay, video + aud
 - `src/main.c`: list, menus, clipboard, actions, input.
 - `src/ovl.c`: loads the overlays; `src/filetypes.c`: which viewer opens each file.
 - `src/fsops.c`: paths and recursive operations (copy, move, delete, count) with progress.
+- `src/sd_onecmd.c`: a block read or written in one card command instead of one per KB
+  (copy x3, hashing x1.8 on the console); see [sd-one-command.md](sd-one-command.md).
 - `src/osk.c`: name keyboard (full screen).
 - `src/kbd.c`: keyboard docked at the bottom (text, hex, and the hex editor's text column).
 - `src/editor.c`: text editor.

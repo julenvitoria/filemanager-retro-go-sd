@@ -1,4 +1,6 @@
-# Un comando de tarjeta por transferencia (rama `sd-un-comando`)
+# Un comando de tarjeta por transferencia
+
+[English](sd-one-command.md)
 
 ## Qué y por qué
 
@@ -15,11 +17,14 @@ por KB. Copiar, sumar y descomprimir mueven 16-32 KB cada vez, así que pagaban
   `FILE`, primero se copia lo que el `FILE` ya tenía leído; luego su búfer pasa a
   ser la memoria de destino y `fread()` lo llena con UN `f_read` de ese tamaño.
   El búfer original vuelve siempre (`fclose()` lo libera), con `_r = 0`.
-- **Escritura:** el bloque se entrega al `FILE` como búfer lleno y `fflush()` lo
-  escribe en un comando. Solo en el montaje SPI1 (RCC APB2ENR bit 12, la misma
+- **Escritura:** el bloque se entrega al `FILE` como búfer lleno, en piezas de
+  4 KB, y `fflush()` escribe cada pieza en un comando (abajo, por qué 4 KB y no
+  el bloque entero). Solo en el montaje SPI1 (RCC APB2ENR bit 12, la misma
   prueba que hace DosAT): en el otro montaje el firmware escribe sector a sector
   igualmente. Nunca desde la flash externa (0x90000000 en adelante), que en ese
   montaje se desconecta mientras se escribe la tarjeta.
+- Un `FILE` recién abierto todavía no tiene búfer: un byte pasa primero por
+  stdio para que lo tenga, y el resto va entero.
 - Lo pequeño, los flujos sin búfer y los que van en el otro sentido siguen por
   stdio. En el PC (tools/test) `sd_fread`/`sd_fwrite` son stdio sin más.
 - El driver SPI de la tarjeta copia cada bloque por su propio búfer de DMA
@@ -36,10 +41,9 @@ por KB. Copiar, sumar y descomprimir mueven 16-32 KB cada vez, así que pagaban
 | `src/unzip.c` | datos guardados y comprimidos: `sd_fread` (16 KB) al leer, `sd_fwrite` al escribir; las cabeceras siguen por stdio |
 | `src/video.c` | fotogramas MJPEG: `sd_fread` |
 | `Makefile` | `src/sd_onecmd.c`; `FM_DEFS` para definiciones extra |
-| `src/main.c`, `src/tools.c` | solo con `FM_SELFTEST` (no en la compilación normal): el gancho que usa la prueba de gwemu |
+| `src/main.c`, `src/tools.c` | solo con `FM_SELFTEST` (no en la compilación normal): el gancho que usan las pruebas |
 | `tools/test/gwemu_sd_onecmd.py` | la prueba de gwemu |
-
-El File Manager no abre `.7z` (el encargo lo nombraba): solo `.zip`.
+| `tools/test/console_sd_onecmd.py` | la prueba en la consola, por la sonda ST-Link |
 
 ## Probado en gwemu (nivel 2; sin tiempos)
 
@@ -59,7 +63,8 @@ tres modos: la copia es idéntica byte a byte, el CRC32 coincide con el del PC
 
 (*) gwemu no pone el bit SPI1EN del RCC, así que en el emulador el modo 1 trata
 la tarjeta como el otro montaje y escribe por stdio. Por eso existe el modo 2:
-fuerza la escritura entera para poder probarla en gwemu. En la consola, con el
+fuerza la escritura entera para poder probarla en gwemu (no es para el otro
+montaje de la consola). En la consola, con el
 montaje SPI1, el modo 1 ya escribe entero.
 
 Tamaños vistos: las lecturas son casi todas de 16-64 KB (143 de 147) y las
@@ -95,15 +100,11 @@ el del PC y los 4 ficheros del zip, leídos de vuelta por la sonda, son
 idénticos. Llamadas: 530 de 531 lecturas y 275 de 281 escrituras enteras, casi
 todas de 16-64 KB.
 
-No medido: el vídeo MJPEG (sus lecturas pasan por el mismo `sd_fread`) y un
-fichero de ~100 MB (el de 8 MB ya da la proporción; subirlo por la sonda
-cuesta ~13 s por MB).
+No medido: el vídeo MJPEG (sus lecturas pasan por el mismo `sd_fread`).
 
-## Recomendación
+## Riesgo
 
-Sí, para `main`. Copiar es 3 veces más rápido y sumar casi 2, con los datos
-comprobados byte a byte en la consola. Lo que queda de riesgo: el truco se
-apoya en los campos internos del `FILE` de newlib-nano; si el firmware cambia
-de biblioteca C, hay que volver a pasar `tools/test/console_sd_onecmd.py`
-(o apagarlo con `SD_ONECMD=0`). Lo limpio sería una llamada del firmware que
-lea/escriba un bloque entero.
+El cambio se apoya en los campos internos del `FILE` de newlib-nano; si el
+firmware cambia de biblioteca C, hay que volver a pasar
+`tools/test/console_sd_onecmd.py` (o compilar con `SD_ONECMD=0`). Lo limpio
+sería una llamada del firmware que lea o escriba un bloque entero.
