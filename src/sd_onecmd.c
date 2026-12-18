@@ -27,6 +27,7 @@
 #include "retro-go/gw_firmware_abi.h"
 
 /* fflush() is not one of the SDK's bridged libc calls: through the ABI. */
+#define SD_WR_PIECE 4096u
 #define sd_fflush(f) (gw_firmware_abi()->fflush(f))
 
 volatile uint8_t sd_onecmd = SD_ONECMD;
@@ -154,15 +155,27 @@ size_t sd_fwrite(const void *buf, size_t n, FILE *f)
     } else if (f->_p != base && sd_fflush(f) != 0) {
         done = 0;                               /* what it held did not go out */
     } else {
+        /* In pages of SD_WR_PIECE, not the whole block: 4 KB writes are the
+           size proven on the console (DosAT, 5,600 read back intact); DosAT's
+           savestate written in 32 KB writes broke the game after loading it
+           there (2026-12-18), the same file in 4 KB writes did not. */
         f->_flags &= ~__SEOF;
-        f->_bf._base = (unsigned char *)(uintptr_t)q;
-        f->_bf._size = (int)m;
-        f->_p = f->_bf._base + m;
-        f->_r = f->_w = 0;
-        rc = sd_fflush(f);
-        f->_bf._base = f->_p = base;            /* always: fclose() frees it */
-        f->_bf._size = f->_w = size;
-        done = rc == 0 ? m : 0;
+        done = 0;
+        rc = 0;
+        while (rc == 0 && m - done >= (size_t)size + 1) {
+            size_t k = m - done > SD_WR_PIECE ? SD_WR_PIECE : m - done;
+            f->_bf._base = (unsigned char *)(uintptr_t)(q + done);
+            f->_bf._size = (int)k;
+            f->_p = f->_bf._base + k;
+            f->_r = f->_w = 0;
+            rc = sd_fflush(f);
+            f->_bf._base = f->_p = base;        /* always: fclose() frees it */
+            f->_bf._size = f->_w = size;
+            if (rc == 0)
+                done += k;
+        }
+        if (rc == 0 && done < m)                /* a tail of one buffer or less */
+            done += fwrite(q + done, 1, m - done, f);
         whole = 1;
     }
     account(&sd_wr_stats, n, whole, t0);

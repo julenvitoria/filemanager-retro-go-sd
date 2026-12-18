@@ -9,7 +9,7 @@ tool_selftest), which the release build does not have:
     make BUILD_DIR=build/st0 FM_DEFS="-DFM_SELFTEST -DSD_ONECMD=0"   # stdio, to compare
 
 The card: the firmware's sd_content, /homebrews/FileManager.bin preselected in
-/CONFIG, and /fmtest/ with big.bin (random, an odd size) and t.zip (stored and
+/CONFIG, and /data/ with fmt_big.bin (random, an odd size) and fmt_t.zip (stored and
 deflated entries, odd sizes, one over 32 KB of output). The probe asks for:
 1 copy big.bin -> copy.bin (op_copy), 2 CRC32 of copy.bin (as the hash tool
 reads), 3 unzip t.zip -> unz/. Then gwemu stops, the card comes back and the
@@ -114,11 +114,11 @@ def main():
     create_image(sd, size_mb=128)
     m = QemuSDCardManager(sd)
     push_tree(m, os.path.join(os.path.dirname(fw), "sd_content"))
-    for d in ("homebrews", "fmtest", "data"):
+    for d in ("homebrews", "data"):
         m.mkdir(d)
     m.push_file(hb, "homebrews/FileManager.bin")
-    m.push_file(os.path.join(work, "big.bin"), "fmtest/big.bin")
-    m.push_file(os.path.join(work, "t.zip"), "fmtest/t.zip")
+    m.push_file(os.path.join(work, "big.bin"), "data/fmt_big.bin")
+    m.push_file(os.path.join(work, "t.zip"), "data/fmt_t.zip")
     cfg = os.path.join(work, "CONFIG")
     with open(cfg, "wb") as fh:
         fh.write(build_config(startup_file=rom_path("homebrew", "FileManager.bin")))
@@ -167,7 +167,7 @@ def main():
         return open(local, "rb").read() if r.returncode == 0 else None
 
     rc, secs = res["copy"]
-    copy = get("fmtest/copy.bin")
+    copy = get("data/fmtest/copy.bin")
     good = rc == 0 and copy == big
     print(f"{'ok  ' if good else 'FAIL'} copy: rc {rc}, {len(copy) if copy else 'no'} bytes"
           f" of {len(big)} ({secs:.0f} s in gwemu)")
@@ -181,7 +181,7 @@ def main():
     status, bad, files = rc & 0xFF, (rc >> 8) & 0xFF, rc >> 16
     good = status == 0 and bad == 0 and files == len(entries)
     for name, (data, _) in entries.items():
-        got = get("fmtest/unz/" + name)
+        got = get("data/fmtest/unz/" + name)
         same = got == data
         good &= same
         print(f"     unz/{name}: {'same' if same else 'DIFFERENT'} ({len(data)} B)")

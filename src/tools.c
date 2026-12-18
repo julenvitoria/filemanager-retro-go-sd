@@ -157,17 +157,22 @@ void tool_extract(const char *archive, const char *dest)
 /* The gwemu check of sd_onecmd (tools/test/gwemu_sd_onecmd.py), in a build made with
  * FM_SELFTEST only: the probe writes fm_test_req and main.c's input_wait() runs it here,
  * through the same functions the menus use. The results are in main.c (resident). */
-extern volatile uint32_t fm_test_rc, fm_test_crc, fm_test_bytes;
+extern volatile uint32_t fm_test_rc, fm_test_crc, fm_test_bytes, fm_test_ms;
+extern uint32_t HAL_GetTick(void);
 void tool_selftest(uint32_t req)
 {
+    uint32_t t0 = HAL_GetTick();
+    /* Inputs in /data (a folder every card has: the probe cannot make one),
+       outputs in /data/fmtest, which this makes (1) and deletes (4). */
     if (req == 1) {                         /* copy (op_copy -> copy_file) */
-        FILE *f = fopen("/fmtest/big.bin", "rb");
+        FILE *f = fopen("/data/fmt_big.bin", "rb");
         uint64_t size = 0;
         if (f) { fseek(f, 0, SEEK_END); size = (uint64_t)ftell(f); fclose(f); }
+        rg_storage_mkdir("/data/fmtest");
         op_begin("selftest: copy", size, 1);
-        fm_test_rc = (uint32_t)op_copy("/fmtest/big.bin", "/fmtest/copy.bin");
+        fm_test_rc = (uint32_t)op_copy("/data/fmt_big.bin", "/data/fmtest/copy.bin");
     } else if (req == 2) {                  /* CRC32 of the copy, as tool_hash reads it */
-        FILE *f = fopen("/fmtest/copy.bin", "rb");
+        FILE *f = fopen("/data/fmtest/copy.bin", "rb");
         uint32_t crc;
         uint64_t done = 0;
         crc32_init(&crc);
@@ -178,11 +183,15 @@ void tool_selftest(uint32_t req)
         fm_test_crc = crc32_final(&crc);
         fm_test_bytes = (uint32_t)done;
         fm_test_rc = f ? 0 : 1;
-    } else if (req == 3) {                  /* .zip into /fmtest/unz */
+    } else if (req == 3) {                  /* .zip into /data/fmtest/unz */
         static ex_result_t r;
         op_begin("selftest: unzip", 0, 0);
-        unzip_extract("/fmtest/t.zip", "/fmtest/unz", &r);
+        unzip_extract("/data/fmt_t.zip", "/data/fmtest/unz", &r);
         fm_test_rc = (uint32_t)r.status | (r.bad << 8) | (r.files << 16);
+    } else if (req == 4) {                  /* clean up: the outputs' folder */
+        op_begin("selftest: delete", 0, 0);
+        fm_test_rc = (uint32_t)op_delete("/data/fmtest");
     }
+    fm_test_ms = HAL_GetTick() - t0;        /* (the console's own clock: gwemu's is not real time) */
 }
 #endif

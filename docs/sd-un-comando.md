@@ -67,19 +67,43 @@ escrituras también (74 de 89).
 
 `tools/test/run.sh` (las pruebas de PC de sumas y zip) sigue pasando: 0 fallos.
 
-## Medido en la consola
+## Las escrituras van en piezas de 4 KB
 
-TODAVÍA NO: hace falta la consola. Pendiente (pasos 1 y 4 del encargo), cada
-carga con `sd_onecmd` = 1 y 0 (la sonda lo cambia en la misma compilación):
+Una lectura grande sigue siendo UN comando. Una escritura grande se manda en
+piezas de 4 KB (`SD_WR_PIECE`), cada una de un comando: en DosAT, el
+guardado escrito en piezas de 32 KB rompió Doom al cargarlo en la consola
+(2026-12-18), y el mismo fichero escrito en piezas de 4 KB no. 4 KB es el
+tamaño probado en la consola (5.600 escrituras leídas de vuelta, todas bien).
+gwemu no puede verlo: nunca toma el camino de la escritura entera en el modo
+normal.
 
-| Carga | stdio (1 KB) | un comando | llamadas / tamaños |
+## Medido en la consola (2026-12-18)
+
+`tools/test/console_sd_onecmd.py`, las mismas tres tareas sobre un fichero
+de 8.389.385 B y el mismo zip, la misma consola (montaje SPI1), una
+compilación con el truco y otra sin él. Tiempos del reloj de la consola
+(`HAL_GetTick`), no del PC.
+
+| Tarea | stdio (1 KB) | un comando | |
 |---|---|---|---|
-| copiar un fichero de ~100 MB | | | |
-| CRC32/MD5/SHA-1 de ese fichero | | | |
-| descomprimir un .zip grande | | | |
-| vídeo MJPEG (fps) | | | |
+| copiar 8 MB (leer + escribir) | 33,1 s (0,24 MB/s) | 11,1 s (0,72 MB/s) | x3,0 |
+| CRC32 de la copia (leer) | 4,7 s (1,70 MB/s) | 2,7 s (2,98 MB/s) | x1,8 |
+| descomprimir el zip (4 ficheros, 378 KB) | 2,2 s | 1,3 s | x1,7 |
+
+Las tres tareas salen bien en los dos casos: el CRC32 de la copia coincide con
+el del PC y los 4 ficheros del zip, leídos de vuelta por la sonda, son
+idénticos. Llamadas: 530 de 531 lecturas y 275 de 281 escrituras enteras, casi
+todas de 16-64 KB.
+
+No medido: el vídeo MJPEG (sus lecturas pasan por el mismo `sd_fread`) y un
+fichero de ~100 MB (el de 8 MB ya da la proporción; subirlo por la sonda
+cuesta ~13 s por MB).
 
 ## Recomendación
 
-Aún no: después de las medidas en la consola. En gwemu está probado que los
-datos llegan bien; la ganancia en este proyecto todavía no está medida.
+Sí, para `main`. Copiar es 3 veces más rápido y sumar casi 2, con los datos
+comprobados byte a byte en la consola. Lo que queda de riesgo: el truco se
+apoya en los campos internos del `FILE` de newlib-nano; si el firmware cambia
+de biblioteca C, hay que volver a pasar `tools/test/console_sd_onecmd.py`
+(o apagarlo con `SD_ONECMD=0`). Lo limpio sería una llamada del firmware que
+lea/escriba un bloque entero.
