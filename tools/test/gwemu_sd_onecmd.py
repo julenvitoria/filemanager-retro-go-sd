@@ -163,6 +163,12 @@ def main():
             t.collect_artifacts(os.path.join(os.getcwd(), "build", "gwemu-shots"))
         t.stop()
 
+    if not os.path.exists(out):
+        # An older GwemuTarget ignores card_out: every file would then read as
+        # missing and look like a File Manager fault (2026-12-23).
+        sys.exit(f"no card came back from gwemu: {args.dosat} is too old "
+                 "(its GwemuTarget has no card_out)")
+
     print(f"sd_onecmd = {onoff}, mount {mount} (1 SPI1, 2 other, 0 no whole write tried)")
     print(rd)
     print(wr)
